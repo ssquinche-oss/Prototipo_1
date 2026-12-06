@@ -1,18 +1,30 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+import { colores } from '../constants/tema';
+import { useApp } from '../state/useApp';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+export default function Raiz() {
+  const listo = useApp((s) => s.listo);
+  const iniciar = useApp((s) => s.iniciar);
 
-SplashScreen.preventAutoHideAsync();
+  useEffect(() => {
+    void iniciar();
+  }, [iniciar]);
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+  if (!listo) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colores.fondo }}>
+        <ActivityIndicator color={colores.primario} />
+      </View>
+    );
+  }
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <>
+      <StatusBar style="dark" />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colores.fondo } }} />
+    </>
   );
 }
