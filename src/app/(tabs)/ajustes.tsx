@@ -45,7 +45,7 @@ export default function Ajustes() {
         />
       </Tarjeta>
 
-      <Pressable onPress={() => router.push('/configuracion')}>
+      <Pressable onPress={() => router.push('/collares')}>
         <Tarjeta estilo={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ fontWeight: '600', color: colores.texto }}>Editar mascota y collar</Text>
           <Ionicons name="chevron-forward" size={20} color={colores.textoSec} />

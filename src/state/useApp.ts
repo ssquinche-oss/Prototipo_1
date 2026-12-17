@@ -4,6 +4,7 @@ import {
   Ajustes, Sesion, borrarSesion, guardarAjustes, guardarMascotaActivaId,
   guardarMascotas, guardarSesion, leerAjustes, leerMascotasYActiva, leerSesion,
 } from '../data/almacenamiento';
+import { borrarFoto } from '../data/fotos';
 import { insertarAlerta, insertarLectura, listarAlertas, sembrarSiVacio, ultimasLecturas } from '../data/db';
 
 interface Actual {
@@ -61,7 +62,7 @@ export const useApp = create<AppState>((set, get) => {
   };
 
   const evento = async (tipo: TipoAlerta, titulo: string, motivo: string, mensaje: string) => {
-    await insertarAlerta({ fecha: ahora(), tipo, motivo });
+    await insertarAlerta({ fecha: ahora(), tipo, motivo: `${nombre()}: ${motivo}` });
     await refrescar();
     if (get().ajustes.notificaciones) set({ banner: { titulo, mensaje, tipo } });
   };
@@ -163,19 +164,33 @@ export const useApp = create<AppState>((set, get) => {
         nuevaLista = [...actuales, mascotaGuardada];
       }
 
+      // Si se cambió o quitó la foto, se borra el archivo anterior
+      const anterior = actuales.find((m) => m.id === datos.id);
+      if (anterior?.foto && anterior.foto !== mascotaGuardada.foto) borrarFoto(anterior.foto);
+
+      // Una mascota nueva pasa a ser la activa; al editar otra, la activa no cambia
+      const activaActual = get().mascota;
+      const nuevaActiva =
+        !datos.id || !activaActual || activaActual.id === mascotaGuardada.id ? mascotaGuardada : activaActual;
+
       await guardarMascotas(nuevaLista);
-      await guardarMascotaActivaId(mascotaGuardada.id);
-      set({ mascotas: nuevaLista, mascota: mascotaGuardada });
+      await guardarMascotaActivaId(nuevaActiva.id);
+      set({ mascotas: nuevaLista, mascota: nuevaActiva });
     },
 
     seleccionarMascota: async (id) => {
-      const encontrada = get().mascotas.find((m) => m.id === id) ?? null;
-      if (!encontrada) return;
-      await guardarMascotaActivaId(encontrada.id);
-      set({ mascota: encontrada });
-    },
+  const encontrada = get().mascotas.find((m) => m.id === id) ?? null;
+  if (!encontrada) return;
+  if (encontrada.id !== get().mascota?.id) {
+    cancelar();
+    set({ pendiente: null, banner: null });
+  }
+  await guardarMascotaActivaId(encontrada.id);
+  set({ mascota: encontrada });
+},
 
     eliminarMascota: async (id) => {
+      borrarFoto(get().mascotas.find((m) => m.id === id)?.foto);
       const nuevaLista = get().mascotas.filter((m) => m.id !== id);
       const activaActual = get().mascota;
       const nuevaActiva = activaActual?.id === id ? (nuevaLista[0] ?? null) : activaActual;

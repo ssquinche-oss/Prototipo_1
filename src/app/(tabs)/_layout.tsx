@@ -24,6 +24,7 @@ export default function Pestanas() {
         }}
       >
         <Tabs.Screen name="inicio" options={{ title: 'Inicio', tabBarIcon: icono('home-outline') }} />
+        <Tabs.Screen name="mascotas" options={{ title: 'Mascotas', tabBarIcon: icono('paw-outline') }} />
         <Tabs.Screen name="historial" options={{ title: 'Historial', tabBarIcon: icono('stats-chart-outline') }} />
         <Tabs.Screen name="alertas" options={{ title: 'Alertas', tabBarIcon: icono('notifications-outline') }} />
         <Tabs.Screen name="ajustes" options={{ title: 'Ajustes', tabBarIcon: icono('settings-outline') }} />

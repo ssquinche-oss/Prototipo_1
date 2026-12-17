@@ -33,7 +33,14 @@
           "imageWidth": 76
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Permite elegir la foto de tu mascota.",
+          "cameraPermission": "Permite tomar la foto de tu mascota."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

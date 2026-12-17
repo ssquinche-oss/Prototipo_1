@@ -22,4 +22,5 @@ export interface Mascota {
   especie: string; // 'Perro' | 'Gato' o texto personalizado (ej. 'Mapache')
   edad: string;
   codigo: string;
+  foto?: string;
 }
