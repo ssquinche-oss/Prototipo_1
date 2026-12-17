@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { Alerta, Escenario, Lectura, Mascota, TipoAlerta } from '../tipos';
 import {
-  Ajustes, Sesion, borrarSesion, guardarAjustes, guardarMascota, guardarSesion,
-  leerAjustes, leerMascota, leerSesion,
+  Ajustes, Sesion, borrarSesion, guardarAjustes, guardarMascotaActivaId,
+  guardarMascotas, guardarSesion, leerAjustes, leerMascotasYActiva, leerSesion,
 } from '../data/almacenamiento';
 import { insertarAlerta, insertarLectura, listarAlertas, sembrarSiVacio, ultimasLecturas } from '../data/db';
 
@@ -19,7 +19,8 @@ interface Banner { titulo: string; mensaje: string; tipo: TipoAlerta }
 interface AppState {
   listo: boolean;
   sesion: Sesion | null;
-  mascota: Mascota | null;
+  mascotas: Mascota[];
+  mascota: Mascota | null; // Mascota activa actualmente
   ajustes: Ajustes;
   lecturas: Lectura[];
   alertas: Alerta[];
@@ -29,7 +30,9 @@ interface AppState {
   iniciar: () => Promise<void>;
   iniciarSesion: (s: Sesion) => Promise<void>;
   cerrarSesion: () => Promise<void>;
-  registrarMascota: (m: Mascota) => Promise<void>;
+  guardarMascota: (m: Omit<Mascota, 'id'> & { id?: string }) => Promise<void>;
+  seleccionarMascota: (id: string) => Promise<void>;
+  eliminarMascota: (id: string) => Promise<void>;
   cambiarUmbral: (valor: number) => Promise<void>;
   cambiarNotificaciones: (valor: boolean) => Promise<void>;
   simular: (e: Escenario) => Promise<void>;
@@ -112,6 +115,7 @@ export const useApp = create<AppState>((set, get) => {
   return {
     listo: false,
     sesion: null,
+    mascotas: [],
     mascota: null,
     ajustes: AJUSTES_INICIALES,
     lecturas: [],
@@ -122,8 +126,13 @@ export const useApp = create<AppState>((set, get) => {
 
     iniciar: async () => {
       await sembrarSiVacio();
-      const [sesion, mascota, ajustes] = await Promise.all([leerSesion(), leerMascota(), leerAjustes()]);
-      set({ sesion, mascota, ajustes: ajustes ?? AJUSTES_INICIALES });
+      const [sesion, { mascotas, activaId }, ajustes] = await Promise.all([
+        leerSesion(),
+        leerMascotasYActiva(),
+        leerAjustes(),
+      ]);
+      const mascota = mascotas.find((m) => m.id === activaId) ?? null;
+      set({ sesion, mascotas, mascota, ajustes: ajustes ?? AJUSTES_INICIALES });
       await refrescar();
       set({ listo: true });
     },
@@ -139,9 +148,41 @@ export const useApp = create<AppState>((set, get) => {
       set({ sesion: null, banner: null, pendiente: null });
     },
 
-    registrarMascota: async (m) => {
-      await guardarMascota(m);
-      set({ mascota: m });
+    guardarMascota: async (datos) => {
+      const actuales = get().mascotas;
+      let nuevaLista: Mascota[];
+      let mascotaGuardada: Mascota;
+
+      if (datos.id) {
+        // Editar existente
+        mascotaGuardada = { ...datos, id: datos.id };
+        nuevaLista = actuales.map((m) => (m.id === datos.id ? mascotaGuardada : m));
+      } else {
+        // Crear nueva
+        mascotaGuardada = { ...datos, id: Date.now().toString() };
+        nuevaLista = [...actuales, mascotaGuardada];
+      }
+
+      await guardarMascotas(nuevaLista);
+      await guardarMascotaActivaId(mascotaGuardada.id);
+      set({ mascotas: nuevaLista, mascota: mascotaGuardada });
+    },
+
+    seleccionarMascota: async (id) => {
+      const encontrada = get().mascotas.find((m) => m.id === id) ?? null;
+      if (!encontrada) return;
+      await guardarMascotaActivaId(encontrada.id);
+      set({ mascota: encontrada });
+    },
+
+    eliminarMascota: async (id) => {
+      const nuevaLista = get().mascotas.filter((m) => m.id !== id);
+      const activaActual = get().mascota;
+      const nuevaActiva = activaActual?.id === id ? (nuevaLista[0] ?? null) : activaActual;
+
+      await guardarMascotas(nuevaLista);
+      await guardarMascotaActivaId(nuevaActiva?.id ?? null);
+      set({ mascotas: nuevaLista, mascota: nuevaActiva });
     },
 
     cambiarUmbral: async (valor) => {

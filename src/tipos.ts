@@ -17,8 +17,9 @@ export interface Alerta {
 }
 
 export interface Mascota {
+  id: string;
   nombre: string;
-  especie: 'Perro' | 'Gato';
+  especie: string; // 'Perro' | 'Gato' o texto personalizado (ej. 'Mapache')
   edad: string;
   codigo: string;
 }
